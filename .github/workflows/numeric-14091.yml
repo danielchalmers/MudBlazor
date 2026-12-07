@@ -1,0 +1,120 @@
+name: MudNumericField generic math on iOS AOT (MudBlazor#14091)
+
+on:
+  push:
+    branches: [ios-aot-repro-14134]
+    paths:
+      - smoke/**
+      - run-smoke.sh
+      - smoke-parse.py
+      - .github/workflows/numeric-14091.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs the smoke app against MudBlazor built from source, with the net10.0 assembly swapped into the 9.14.0 package so every variant shares its static assets.
+  # `pr` is GitHub's merge of MudBlazor#14091 into dev and `dev` is that merge's first parent, so the only difference is the PR.
+  # The interpreter run is the control; the full-link runs also trim MudBlazor, which the PR's reflection has to survive.
+  smoke:
+    name: ${{ matrix.variant }}
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      MudBlazorVersion: 9.14.0
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: dev, full AOT
+            base: dev
+          - variant: pr, full AOT
+            base: pr
+          - variant: pr, interpreter
+            base: pr
+            args: -p:MtouchInterpreter=all
+          - variant: dev, full AOT, full link
+            base: dev
+            args: -p:MtouchLink=Full
+          - variant: pr, full AOT, full link
+            base: pr
+            args: -p:MtouchLink=Full
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: MudBlazor/MudBlazor
+          ref: refs/pull/14091/merge
+          fetch-depth: 2
+          path: mudblazor
+          persist-credentials: false
+
+      - name: Pick ${{ matrix.base }}
+        run: |
+          if [ "${{ matrix.base }}" = dev ]; then git -C mudblazor checkout -q --detach HEAD^1; fi
+          git -C mudblazor log -1 --format='%H %P%n%s'
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: mudblazor/global.json
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: smoke/global.json
+
+      - name: Install workloads
+        working-directory: smoke
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          dotnet workload restore MudSmoke.csproj
+          dotnet --version
+
+      # dotnet picks the SDK from the working directory's global.json, so build from inside the checkout.
+      - name: Build MudBlazor
+        working-directory: mudblazor
+        run: |
+          dotnet --version
+          dotnet build src/MudBlazor/MudBlazor.csproj -c Release -f net10.0 -p:SkipBunCompile=true -p:Version=9.14.0 --nologo
+
+      - name: Swap it into the 9.14.0 package
+        working-directory: smoke
+        run: |
+          dotnet restore MudSmoke.csproj -r iossimulator-arm64
+          built=../mudblazor/src/MudBlazor/bin/Release/net10.0/MudBlazor.dll
+          pkg=${NUGET_PACKAGES:-$HOME/.nuget/packages}/mudblazor/9.14.0/lib/net10.0/MudBlazor.dll
+          cp "$built" "$pkg"
+          shasum -a 256 "$built" "$pkg"
+
+      - name: Release, ${{ matrix.args || 'full AOT' }}
+        env:
+          CONFIG: Release
+          LABEL: ${{ matrix.variant }}
+          LOG_DIR: ${{ github.workspace }}/logs/smoke
+        run: bash run-smoke.sh ${{ matrix.args }}
+
+      # A crash or hang under the interpreter means the harness is broken, not Mono's AOT.
+      - name: Check control
+        if: (success() || failure()) && contains(matrix.args, 'MtouchInterpreter')
+        run: "! grep -qE '[|] (crash|hang|no-start) [|]' logs/smoke/summary.md"
+
+      - name: Collect crash reports
+        if: always()
+        run: |
+          mkdir -p logs/crash-reports
+          find ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports -name '*MudSmoke*' -exec cp {} logs/crash-reports/ \; 2>/dev/null || true
+          ls -la logs/crash-reports
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: numeric-14091-${{ matrix.base }}-${{ strategy.job-index }}
+          path: logs/
+          if-no-files-found: ignore

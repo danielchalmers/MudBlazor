@@ -11,6 +11,30 @@ window.smoke = {
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.dispatchEvent(new Event('change', { bubbles: true }));
         };
+        // A numeric case shows its bound value: step it up twice, down three times, type 7 and step up once, reading the value after each.
+        if (root.querySelector('.smoke-value')) {
+            const read = () => root.querySelector('.smoke-value')?.textContent ?? '?';
+            const spin = async index => {
+                const button = root.querySelectorAll('.mud-input-numeric-spin button')[index];
+                if (!button) return 'no-button';
+                button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                await pause(400);
+                return read();
+            };
+            const seen = [read()];
+            for (const index of [0, 0, 1, 1, 1]) seen.push(await spin(index));
+            const input = root.querySelector('input');
+            if (input) {
+                input.dispatchEvent(new FocusEvent('focus'));
+                setValue(input, '7');
+                input.dispatchEvent(new FocusEvent('blur'));
+                input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+                await pause(400);
+                seen.push('typed ' + read());
+                seen.push(await spin(0));
+            }
+            return 'num: ' + seen.join(' > ');
+        }
         for (const input of root.querySelectorAll('input[type="range"]')) {
             const min = Number(input.min || 0);
             const max = Number(input.max || 100);

@@ -29,6 +29,30 @@
     private double _double = 1;
     private decimal _decimal = 1;
     private long _long = 1;
+    private int _numInt = 1;
+    private double _numDouble = 1;
+    private sbyte _sbyte = 1;
+    private byte _byte = 1;
+    private short _short = 1;
+    private ushort _ushort = 1;
+    private uint _uint = 1;
+    private ulong _ulong = 1;
+    private float _float = 1;
+    private double? _nullableDouble;
+    private decimal? _nullableDecimal;
+    private Half _half = (Half)1;
+    private Half? _nullableHalf;
+    private Int128 _int128 = 1;
+    private UInt128 _uint128 = 1;
+    private nint _nint = 1;
+    private nuint _nuint = 1;
+    private double _doubleTenth = 0.2;
+    private float _floatTenth = 0.2f;
+    private decimal _decimalTenth = 0.2m;
+    private Half _halfHalves = (Half)0.5;
+    private int _clamped = 2;
+    private long _nearMax = long.MaxValue - 1;
+    private ulong _atZero;
     private bool _bool;
     private bool? _nullableBool;
     private string? _text = "text";
@@ -59,11 +83,34 @@
         Add("slider-int", @<MudSlider T="int" @bind-Value="_int" Max="360">Hue</MudSlider>);
         Add("slider-double", @<MudSlider T="double" @bind-Value="_double" Max="360">Angle</MudSlider>);
         Add("colorpicker-static", @<MudColorPicker @bind-Value="_color" PickerVariant="PickerVariant.Static" />);
-        Add("numeric-int", @<MudNumericField T="int" @bind-Value="_int" Label="Count" />);
-        Add("numeric-double", @<MudNumericField T="double" @bind-Value="_double" Label="Amount" />);
-        Add("numeric-decimal", @<MudNumericField T="decimal" @bind-Value="_decimal" Label="Price" />);
-        Add("numeric-long", @<MudNumericField T="long" @bind-Value="_long" Label="Big" />);
-        Add("numeric-nullable-int", @<MudNumericField T="int?" @bind-Value="_nullableInt" Label="Optional" />);
+        // Numeric fields show their bound value and smoke.js steps them, so wrong defaults or arithmetic show in the log as well as crashes.
+        Add("numeric-int", Readout(@<MudNumericField T="int" @bind-Value="_numInt" Label="Count" />, () => _numInt));
+        Add("numeric-double", Readout(@<MudNumericField T="double" @bind-Value="_numDouble" Label="Amount" />, () => _numDouble));
+        Add("numeric-decimal", Readout(@<MudNumericField T="decimal" @bind-Value="_decimal" Label="Price" />, () => _decimal));
+        Add("numeric-long", Readout(@<MudNumericField T="long" @bind-Value="_long" Label="Big" />, () => _long));
+        Add("numeric-nullable-int", Readout(@<MudNumericField T="int?" @bind-Value="_nullableInt" Label="Optional" />, () => _nullableInt));
+        Add("numeric-sbyte", Readout(@<MudNumericField T="sbyte" @bind-Value="_sbyte" Label="Signed byte" />, () => _sbyte));
+        Add("numeric-byte", Readout(@<MudNumericField T="byte" @bind-Value="_byte" Label="Byte" />, () => _byte));
+        Add("numeric-short", Readout(@<MudNumericField T="short" @bind-Value="_short" Label="Short" />, () => _short));
+        Add("numeric-ushort", Readout(@<MudNumericField T="ushort" @bind-Value="_ushort" Label="Unsigned short" />, () => _ushort));
+        Add("numeric-uint", Readout(@<MudNumericField T="uint" @bind-Value="_uint" Label="Unsigned int" />, () => _uint));
+        Add("numeric-ulong", Readout(@<MudNumericField T="ulong" @bind-Value="_ulong" Label="Unsigned long" />, () => _ulong));
+        Add("numeric-float", Readout(@<MudNumericField T="float" @bind-Value="_float" Label="Float" />, () => _float));
+        Add("numeric-nullable-double", Readout(@<MudNumericField T="double?" @bind-Value="_nullableDouble" Label="Optional amount" />, () => _nullableDouble));
+        Add("numeric-nullable-decimal", Readout(@<MudNumericField T="decimal?" @bind-Value="_nullableDecimal" Label="Optional price" />, () => _nullableDecimal));
+        Add("numeric-half", Readout(@<MudNumericField T="Half" @bind-Value="_half" Label="Half" />, () => _half));
+        Add("numeric-nullable-half", Readout(@<MudNumericField T="Half?" @bind-Value="_nullableHalf" Label="Optional half" />, () => _nullableHalf));
+        Add("numeric-int128", Readout(@<MudNumericField T="Int128" @bind-Value="_int128" Label="Int128" />, () => _int128));
+        Add("numeric-uint128", Readout(@<MudNumericField T="UInt128" @bind-Value="_uint128" Label="UInt128" />, () => _uint128));
+        Add("numeric-nint", Readout(@<MudNumericField T="nint" @bind-Value="_nint" Label="Native int" />, () => _nint));
+        Add("numeric-nuint", Readout(@<MudNumericField T="nuint" @bind-Value="_nuint" Label="Native uint" />, () => _nuint));
+        Add("numeric-double-tenth", Readout(@<MudNumericField T="double" @bind-Value="_doubleTenth" Step="0.1" Label="Tenths" />, () => _doubleTenth));
+        Add("numeric-float-tenth", Readout(@<MudNumericField T="float" @bind-Value="_floatTenth" Step="0.1f" Label="Float tenths" />, () => _floatTenth));
+        Add("numeric-decimal-tenth", Readout(@<MudNumericField T="decimal" @bind-Value="_decimalTenth" Step="0.1m" Label="Decimal tenths" />, () => _decimalTenth));
+        Add("numeric-half-halves", Readout(@<MudNumericField T="Half" @bind-Value="_halfHalves" Step="(Half)0.5" Label="Half steps" />, () => _halfHalves));
+        Add("numeric-int-clamped", Readout(@<MudNumericField T="int" @bind-Value="_clamped" Min="0" Max="3" Label="Zero to three" />, () => _clamped));
+        Add("numeric-long-near-max", Readout(@<MudNumericField T="long" @bind-Value="_nearMax" Label="Near max" />, () => _nearMax));
+        Add("numeric-ulong-at-zero", Readout(@<MudNumericField T="ulong" @bind-Value="_atZero" Label="At zero" />, () => _atZero));
         Add("textfield-int", @<MudTextField T="int" @bind-Value="_int" Label="Whole number" />);
         Add("textfield-string", @<MudTextField T="string" @bind-Value="_text" Label="Name" />);
         Add("textfield-mask", @<MudTextField T="string" @bind-Value="_text" Mask="@(new PatternMask("0000"))" Label="PIN" />);
@@ -168,6 +215,12 @@
     }
 
     private void Add(string name, RenderFragment content) => _cases.Add((name, content));
+
+    private static RenderFragment Readout(RenderFragment field, Func<object?> value) =>
+        @<div>@field<span class="smoke-value">@Format(value())</span></div>;
+
+    private static string Format(object? value) =>
+        value is null ? "null" : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "";
 
     private Task<IEnumerable<int>> SearchIntsAsync(string? text, CancellationToken token) =>
         Task.FromResult(_ints.Where(x => text is null || x.ToString().Contains(text)).Take(5));

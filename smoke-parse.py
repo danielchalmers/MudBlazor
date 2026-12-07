@@ -73,7 +73,8 @@ def summary(paths):
         if result == "ok" and case["extra"]:
             result = "error"
         counts[result] = counts.get(result, 0) + 1
-        parts = [] if result == "ok" else [case["detail"]]
+        # Numeric cases report the values they stepped through, which matter even when the case passed.
+        parts = [] if result == "ok" and not case["detail"].startswith("num:") else [case["detail"]]
         parts += case["extra"]
         detail = "; ".join(part for part in parts if part).replace("|", "/")[:400]
         stage = "" if result == "ok" else case["stage"]

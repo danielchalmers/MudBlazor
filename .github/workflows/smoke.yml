@@ -1,13 +1,6 @@
 name: MudBlazor components on iOS AOT (smoke)
 
 on:
-  push:
-    branches: [ios-aot-repro-14134]
-    paths:
-      - smoke/**
-      - run-smoke.sh
-      - smoke-parse.py
-      - .github/workflows/smoke.yml
   workflow_dispatch:
 
 permissions:
