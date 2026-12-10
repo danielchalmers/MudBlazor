@@ -123,14 +123,16 @@
             hashCode.Add(EnableLogging);
             hashCode.Add(SuppressInitEvent);
             hashCode.Add(NotifyOnBreakpointOnly);
-            hashCode.Add(ReportRate);
             if (BreakpointDefinitions is not null)
             {
+                // Equals ignores the order of the entries, so they are combined with XOR, which ignores it too.
+                var breakpointsHashCode = 0;
                 foreach (var pair in BreakpointDefinitions)
                 {
-                    hashCode.Add(pair.Key);
-                    hashCode.Add(pair.Value);
+                    breakpointsHashCode ^= HashCode.Combine(pair.Key, pair.Value);
                 }
+
+                hashCode.Add(breakpointsHashCode);
             }
             // ReSharper restore NonReadonlyMemberInGetHashCode
 

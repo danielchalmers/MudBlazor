@@ -418,6 +418,55 @@ namespace MudBlazor.UnitTests.Services.Browser
             hashCode1.Should().Be(hashCode2);
         }
 
+        /// <summary>
+        /// Equal options hash the same when their breakpoints were added in a different order, so a lookup keyed by options (#14422) finds them.
+        /// </summary>
+        [Test]
+        public void GetHashCode_WhenBreakpointsAreInDifferentOrder_ReturnsSameHashCode()
+        {
+            // Arrange
+            var options1 = new ResizeOptions
+            {
+                BreakpointDefinitions = new Dictionary<Breakpoint, int> { { Breakpoint.Sm, 600 }, { Breakpoint.Md, 960 }, { Breakpoint.Lg, 1280 } }
+            };
+            var options2 = new ResizeOptions
+            {
+                BreakpointDefinitions = new Dictionary<Breakpoint, int> { { Breakpoint.Lg, 1280 }, { Breakpoint.Md, 960 }, { Breakpoint.Sm, 600 } }
+            };
+
+            // Act
+            var hashCode1 = options1.GetHashCode();
+            var hashCode2 = options2.GetHashCode();
+
+            // Assert
+            options1.Should().Be(options2);
+            hashCode1.Should().Be(hashCode2);
+        }
+
+        /// <summary>
+        /// Options with the same breakpoints but different widths hash differently.
+        /// </summary>
+        [Test]
+        public void GetHashCode_WhenBreakpointWidthsDiffer_ReturnsDifferentHashCode()
+        {
+            // Arrange
+            var options1 = new ResizeOptions
+            {
+                BreakpointDefinitions = new Dictionary<Breakpoint, int> { { Breakpoint.Sm, 600 }, { Breakpoint.Md, 960 } }
+            };
+            var options2 = new ResizeOptions
+            {
+                BreakpointDefinitions = new Dictionary<Breakpoint, int> { { Breakpoint.Sm, 960 }, { Breakpoint.Md, 600 } }
+            };
+
+            // Act
+            var hashCode1 = options1.GetHashCode();
+            var hashCode2 = options2.GetHashCode();
+
+            // Assert
+            hashCode1.Should().NotBe(hashCode2);
+        }
+
         [Test]
         public void GetHashCode_WhenObjectsAreNotEqual_ReturnsDifferentHashCode()
         {
