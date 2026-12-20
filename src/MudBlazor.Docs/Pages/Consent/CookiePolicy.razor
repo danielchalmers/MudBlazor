@@ -1,5 +1,4 @@
 ﻿@page "/mud/cookie-policy"
-@using BytexDigital.Blazor.Components.CookieConsent
 
 <PageTitle>Cookie Policy - MudBlazor</PageTitle>
 
@@ -12,7 +11,7 @@
                 This site uses essential cookies to keep hosting reliable and optional analytics cookies to help improve documentation. You can update your consent at any time.
             </MudText>
             <div class="d-flex flex-wrap gap-3">
-                <MudButton OnClick="OpenSettingsAsync"
+                <MudButton OnClick="OpenSettings"
                            DropShadow="false"
                            StartIcon="@Icons.Material.Rounded.Cookie"
                            Variant="Variant.Filled"
@@ -117,10 +116,10 @@
 {
 #nullable enable
     [Inject]
-    protected CookieConsentService CookieConsentService { get; set; } = null!;
+    protected ICookieConsentService CookieConsentService { get; set; } = null!;
 
-    private Task OpenSettingsAsync()
+    private void OpenSettings()
     {
-        return CookieConsentService.ShowConsentModalAsync(false);
+        CookieConsentService.ShowPrompt();
     }
 }
