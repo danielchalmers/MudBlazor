@@ -141,6 +141,27 @@
   <data name="MUD0004MessageFormat" xml:space="preserve">
     <value>'{0}' uses '{1}', but its enclosing '{2}' uses '{3}'. Use the same type for both components.</value>
   </data>
+  <data name="MUD0005Title" xml:space="preserve">
+    <value>Invalid Validation parameter on form component</value>
+  </data>
+  <data name="MUD0005Description" xml:space="preserve">
+    <value>MudForm and MudFormComponent only execute ValidationAttribute instances and supported Func validation delegates.</value>
+  </data>
+  <data name="MUD0005MessageFormat" xml:space="preserve">
+    <value>'{0}' has an invalid 'Validation' configuration. {1}.</value>
+  </data>
+  <data name="MUD0005UnsupportedFieldTypeReason" xml:space="preserve">
+    <value>'{0}' validates '{1}' values, so '{2}' cannot validate this field and will be silently ignored at runtime</value>
+  </data>
+  <data name="MUD0005UnsupportedFormTypeReason" xml:space="preserve">
+    <value>Type '{0}' is not a supported ValidationAttribute or validation Func and will be silently ignored at runtime</value>
+  </data>
+  <data name="MUD0005MissingForReason" xml:space="preserve">
+    <value>Model-based validation functions require 'For' on '{0}' and 'Model' on the enclosing MudForm</value>
+  </data>
+  <data name="MUD0005ModelAsFieldReason" xml:space="preserve">
+    <value>'{0}' expects the form model, but these fields pass individual '{1}' values. Use a validator for '{1}' or a validator that takes the model and property path</value>
+  </data>
   <data name="HelpLinkUrl" xml:space="preserve">
     <value>https://mudblazor.com/features/analyzers</value>
   </data>

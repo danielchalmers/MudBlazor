@@ -1,0 +1,144 @@
+﻿@* #1076 uses a date picker inside a row editing template. *@
+<MudTable T="Phase" Items="_phases">
+    <RowEditingTemplate>
+        <MudTd DataLabel="enddate">
+            <MudDatePicker @bind-Date="@context.EndDate" DateFormat="M/d/yyy" Required Validation="@(new Func<DateTime, string?>(EndDateValidation))" />
+            <MudDatePicker @bind-Date="@context.EndDate" Required Validation="@(new Func<DateTime?, string?>(EndDateValidation))" />
+        </MudTd>
+    </RowEditingTemplate>
+</MudTable>
+
+@* In #4789 both signatures compile, but the picker only calls the nullable one. *@
+<MudTimePicker @bind-Time="_maxTime" Label="Max time of execution" Validation="@(new Func<TimeSpan, string?>(MaxTimeCheck))" />
+<MudTimePicker @bind-Time="_maxTime" Validation="@(new Func<TimeSpan?, string?>(MaxTimeCheck))" />
+
+@* In #9807 both inferred string fields inherit the same form validator. *@
+<MudForm Model="@_model" Validation="_validate" ValidationDelay="0">
+    <MudGrid>
+        <MudItem xs="12" sm="7">
+            <MudCard>
+                <MudCardContent>
+                    <MudTextField @bind-Value="_model.Name" For="@(() => _model.Name)" Immediate="true" />
+                    <MudTextField @bind-Value="_model.GroupName" For="@(() => _model.GroupName)" Immediate="true" />
+                </MudCardContent>
+                <MudCardActions>
+                    <MudSpacer />
+                    <MudButton>Submit</MudButton>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+</MudForm>
+
+@* A compatible field in a nested form belongs to that form alone. *@
+<MudForm Validation="@(new Func<MyViewModel, bool>(_ => false))" Model="_model">
+    <MudTextField T="string" For="@(() => _model.Name)" />
+    <MudForm>
+        <MudSelect T="MyViewModel" For="@(() => _model.Manager)" />
+    </MudForm>
+</MudForm>
+
+<MudForm Model="_model" Validation="_validateString">
+    <MudTextField @bind-Value="_model.Name" For="@(() => _model.Name)" />
+</MudForm>
+<MudForm Model="_model" Validation="_validateObject">
+    <MudTextField @bind-Value="_model.Name" For="@(() => _model.Name)" />
+</MudForm>
+<MudForm Model="_model" Validation="_validatePath">
+    <MudTextField @bind-Value="_model.Name" For="@(() => _model.Name)" />
+</MudForm>
+
+@* The model itself can be a legitimate field value. *@
+<MudForm Model="_model" Validation="_validate">
+    <MudTextField T="string" For="@(() => _model.Name)" />
+    <MudSelect T="MyViewModel" For="@(() => _model.Manager)" />
+</MudForm>
+<MudForm Model="_model" Validation="_validate">
+    <MudSelect T="MyViewModel" For="@(() => _model.Manager)" />
+</MudForm>
+<MudForm Model="_model" Validation="_contravariant">
+    <MudTextField T="string" For="@(() => _model.Name)" />
+</MudForm>
+
+@* Only registered fields with For inherit a default validator. *@
+<MudForm Model="_model" Validation="_validate">
+    <MudTextField @bind-Value="_model.Name" />
+    <MudForm Model="_model" Validation="_validateString">
+        <MudTextField T="string" For="@(() => _model.Name)" />
+    </MudForm>
+</MudForm>
+<MudForm Model="_model" Validation="_validate" OverrideFieldValidation="false">
+    <MudTextField T="string" For="@(() => _model.Name)" Validation="_validateString" />
+</MudForm>
+<MudForm Model="_model" Validation="_validate" @attributes="_attributes">
+    <MudTextField T="string" For="@(() => _model.Name)" />
+</MudForm>
+<MudForm Model="_model" Validation="_validate">
+    <MudTextField T="string" For="@(() => _model.Name)" @attributes="_attributes" />
+</MudForm>
+<MudForm Model="_model" Validation="_validate">
+    <CustomValidationTextField For="@(() => _model.Name)" />
+</MudForm>
+<MudForm Model="_model" Validation="_validate">
+    <MudTextField T="string" For="@(() => _model.Name)" />
+    @ExtraFields
+</MudForm>
+<MudForm Model="_model" Validation="_validate">
+    <MudTextField T="string" For="@(() => _model.Name)" />
+    @if (ShowManager)
+    {
+        <MudSelect T="MyViewModel" For="@(() => _model.Manager)" />
+    }
+</MudForm>
+<MudForm Model="_model" Validation="_validate">
+    <MudTextField T="string" For="@(() => _model.Name)" />
+    <CascadingValue Value="_model">
+        <MudSelect T="MyViewModel" For="@(() => _model.Manager)" />
+    </CascadingValue>
+</MudForm>
+@{
+#pragma warning disable MUD0005
+}
+<MudForm Model="_model" Validation="_validate">
+    <MudTextField T="string" For="@(() => _model.Name)" />
+</MudForm>
+@{
+#pragma warning restore MUD0005
+}
+
+<MudForm Model="_model" Validation="_validate" OverrideFieldValidation="false">
+    <MudNumericField T="int" For="@(() => _model.Count)" />
+</MudForm>
+
+@code {
+    [Parameter] public RenderFragment? ExtraFields { get; set; }
+    [Parameter] public bool ShowManager { get; set; }
+
+    private readonly Phase[] _phases = [new()];
+    private TimeSpan? _maxTime;
+    private readonly MyViewModel _model = new();
+    private readonly Dictionary<string, object> _attributes = [];
+    private readonly Func<MyViewModel, Task<bool>> _validate = _ => Task.FromResult(false);
+    private readonly Func<string?, Task<bool>> _validateString = _ => Task.FromResult(false);
+    private static readonly Func<object, Task<bool>> _validateObject = _ => Task.FromResult(false);
+    private readonly Func<MyViewModel, Task<bool>> _contravariant = _validateObject;
+    private readonly Func<object, string, Task<IEnumerable<string>>> _validatePath = (_, _) => Task.FromResult<IEnumerable<string>>([]);
+
+    private static string? EndDateValidation(DateTime value) => null;
+    private static string? EndDateValidation(DateTime? value) => null;
+    private static string? MaxTimeCheck(TimeSpan value) => null;
+    private static string? MaxTimeCheck(TimeSpan? value) => null;
+
+    private sealed class Phase
+    {
+        public DateTime? EndDate { get; set; }
+    }
+
+    private sealed class MyViewModel
+    {
+        public int Count { get; set; }
+        public string? Name { get; set; }
+        public string? GroupName { get; set; }
+        public MyViewModel? Manager { get; set; }
+    }
+}

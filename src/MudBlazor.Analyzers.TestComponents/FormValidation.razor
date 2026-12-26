@@ -1,0 +1,78 @@
+﻿@using System.ComponentModel.DataAnnotations
+@using MudBlazor
+
+@* Invalid: Func<int, string?> on MudNumericField<int?> (MUD0005) *@
+<MudNumericField T="int?" @bind-Value="_nullableAge" Validation="@(new Func<int, string?>(ValidateInt))" />
+@* Invalid: ValueTask return type (MUD0005) *@
+<MudTextField T="string" @bind-Value="_name" Validation="@(new Func<string?, ValueTask<string?>>(ValidateValueTask))" />
+@* Invalid: Task<List<string>> is not assignable to Task<IEnumerable<string?>> (MUD0005) *@
+<MudTextField T="string" @bind-Value="_name" Validation="@(new Func<string?, Task<List<string>>>(ValidateTaskList))" />
+@* Invalid: Action<string> (MUD0005) *@
+<MudTextField T="string" @bind-Value="_name" Validation="@(new Action<string?>(_ => { }))" />
+@* Invalid: string literal instead of delegate/attribute (MUD0005) *@
+<MudTextField T="string" @bind-Value="_name" Validation="@("Required")" />
+@* Invalid: custom non-ValidationAttribute object (MUD0005) *@
+<MudTextField T="string" @bind-Value="_name" Validation="@_notAValidator" />
+@* Invalid: model-path validator without For (MUD0005) *@
+<MudTextField T="string" @bind-Value="_name" Validation="@_modelValidator" />
+@* Invalid: non-generic MudDatePicker with wrong Func type (MUD0005) *@
+<MudDatePicker @bind-Date="_date" Validation="@(new Func<DateTime, string?>(_ => null))" />
+@* Invalid: unsupported object on MudForm (MUD0005) *@
+<MudForm Validation="@_notAValidator" />
+@* Invalid: Func returning int on MudForm (MUD0005) *@
+<MudForm Validation="@(new Func<string, int>(s => s.Length))" />
+
+@* Valid usages (must NOT warn) *@
+<MudNumericField T="int?" @bind-Value="_nullableAge" Validation="@(new Func<int?, string?>(ValidateNullableInt))" />
+<MudTextField T="string" @bind-Value="_name" Validation="@(new Func<string?, bool>(s => !string.IsNullOrEmpty(s)))" />
+<MudTextField T="string" @bind-Value="_name" Validation="@(new Func<string?, List<string>>(_ => []))" />
+<MudTextField T="string" @bind-Value="_name" Validation="@(new Func<object?, string?>(_ => null))" />
+<MudTextField T="string" @bind-Value="_name" Validation="@(new Func<string?, Task<string?>>(_ => Task.FromResult<string?>(null)))" />
+<MudTextField T="string" @bind-Value="_name" Validation="@(new Func<string?, Task<IEnumerable<string?>>>(_ => Task.FromResult<IEnumerable<string?>>([])))" />
+<MudTextField T="string" @bind-Value="_name" Validation="@(new EmailAddressAttribute())" />
+<MudTextField T="string" @bind-Value="_name" For="@(() => _name)" Validation="@_modelValidator" />
+<MudTextField T="string" @bind-Value="_name" Validation="@_opaqueObjectValidator" />
+<MudDatePicker @bind-Date="_date" Validation="@(new Func<DateTime?, string?>(_ => null))" />
+<CustomValidationTextField @bind-Value="_name" Validation="@_notAValidator" />
+<MudForm Validation="@_modelValidator" />
+<MudForm Validation="@(new Func<string?, string?>(_ => null))" />
+<MudForm Validation="@(new RequiredAttribute())" />
+
+@* Suppressed via #pragma warning disable MUD0005 *@
+@{
+#pragma warning disable MUD0005
+}
+<MudTextField T="string" @bind-Value="_name" Validation="@_notAValidator" />
+@{
+#pragma warning restore MUD0005
+}
+
+@* The runtime may receive a supported validator through a wider reference. *@
+<MudDatePicker @bind-Date="_date" Validation="_dateValidator" />
+<MudTextField @bind-Value="_name" For="@(() => _name)" Validation="_pathValidator" />
+<MudTextField @bind-Value="_name" Validation="_attribute" />
+<MudTextField @bind-Value="_name" Validation="_stringValidator" />
+<MudNumericField @bind-Value="_nullableAge" Validation="@(new Func<int, string?>(ValidateInt))" />
+
+@code {
+    private static readonly Func<DateTime?, Task<bool>> _dateCheck = _ => Task.FromResult(true);
+    private readonly Func<DateTime?, Task> _dateValidator = _dateCheck;
+    private static readonly Func<object, string, Task<IEnumerable<string>>> _pathCheck = (_, _) => Task.FromResult<IEnumerable<string>>([]);
+    private readonly Func<object, string, Task> _pathValidator = _pathCheck;
+    private readonly Attribute _attribute = new RequiredAttribute();
+    private static readonly Func<object, bool> _objectCheck = _ => true;
+    private readonly Func<Uri, bool> _stringValidator = _objectCheck;
+    private int? _nullableAge;
+    private string? _name;
+    private DateTime? _date;
+    private readonly DummyValidator _notAValidator = new();
+    private readonly object _opaqueObjectValidator = new EmailAddressAttribute();
+    private readonly Func<object, string, Task<IEnumerable<string>>> _modelValidator = (_, _) => Task.FromResult<IEnumerable<string>>([]);
+
+    private static string? ValidateInt(int v) => v > 0 ? null : "Must be positive";
+    private static string? ValidateNullableInt(int? v) => v > 0 ? null : "Must be positive";
+    private static ValueTask<string?> ValidateValueTask(string? v) => ValueTask.FromResult<string?>(null);
+    private static Task<List<string>> ValidateTaskList(string? v) => Task.FromResult(new List<string>());
+
+    private sealed class DummyValidator;
+}

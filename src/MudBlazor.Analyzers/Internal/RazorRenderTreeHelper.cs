@@ -47,7 +47,12 @@ internal static class RazorRenderTreeHelper
     // walking the helper recursively. Nested child content lives in the call site's arguments.
     internal static INamedTypeSymbol? GetInferredComponent(
         OperationAnalysisContext context, IMethodSymbol method, INamedTypeSymbol? builder)
+        => GetInferredComponent(context, method, builder, out _);
+
+    internal static INamedTypeSymbol? GetInferredComponent(
+        OperationAnalysisContext context, IMethodSymbol method, INamedTypeSymbol? builder, out IBlockOperation? bodyBlock)
     {
+        bodyBlock = null;
         foreach (var reference in method.OriginalDefinition.DeclaringSyntaxReferences)
         {
             if (reference.SyntaxTree != context.Operation.Syntax.SyntaxTree
@@ -66,6 +71,7 @@ internal static class RazorRenderTreeHelper
                     || invocation.TargetMethod.TypeArguments.FirstOrDefault() is not INamedTypeSymbol component)
                     continue;
 
+                bodyBlock = block;
                 var arguments = component.TypeArguments.ToArray();
                 for (var i = 0; i < arguments.Length; i++)
                 {

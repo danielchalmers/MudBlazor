@@ -76,5 +76,15 @@
                 </Description>
             </SectionHeader>
         </DocsPageSection>
+        <DocsPageSection>
+            <SectionHeader Title="MUD0005">
+                <Description>
+                    Warns when a form or input cannot use the validator passed to <CodeInline>Validation</CodeInline>.
+                    For example, <CodeInline>MudDatePicker</CodeInline> passes a nullable date, so a validator that returns an error message must accept <CodeInline>DateTime?</CodeInline>.
+                    A single-argument validator on <CodeInline>MudForm</CodeInline> receives each field's value.
+                    To validate against the model, use a function that accepts the model and property path, set <CodeInline>Model</CodeInline> on the form and set <CodeInline>For</CodeInline> on each field.
+                </Description>
+            </SectionHeader>
+        </DocsPageSection>
     </DocsPageContent>
 </DocsPage>

@@ -410,5 +410,68 @@ namespace MudBlazor.Analyzers {
                 return ResourceManager.GetString("MUD0004Title", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to MudForm and MudFormComponent only execute ValidationAttribute instances and supported Func validation delegates..
+        /// </summary>
+        internal static string MUD0005Description {
+            get {
+                return ResourceManager.GetString("MUD0005Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; has an invalid &apos;Validation&apos; configuration. {1}..
+        /// </summary>
+        internal static string MUD0005MessageFormat {
+            get {
+                return ResourceManager.GetString("MUD0005MessageFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Model-based validation functions require &apos;For&apos; on &apos;{0}&apos; and &apos;Model&apos; on the enclosing MudForm.
+        /// </summary>
+        internal static string MUD0005MissingForReason {
+            get {
+                return ResourceManager.GetString("MUD0005MissingForReason", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; expects the form model, but these fields pass individual &apos;{1}&apos; values. Use a validator for &apos;{1}&apos; or a validator that takes the model and property path.
+        /// </summary>
+        internal static string MUD0005ModelAsFieldReason {
+            get {
+                return ResourceManager.GetString("MUD0005ModelAsFieldReason", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Invalid Validation parameter on form component.
+        /// </summary>
+        internal static string MUD0005Title {
+            get {
+                return ResourceManager.GetString("MUD0005Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; validates &apos;{1}&apos; values, so &apos;{2}&apos; cannot validate this field and will be silently ignored at runtime.
+        /// </summary>
+        internal static string MUD0005UnsupportedFieldTypeReason {
+            get {
+                return ResourceManager.GetString("MUD0005UnsupportedFieldTypeReason", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Type &apos;{0}&apos; is not a supported ValidationAttribute or validation Func and will be silently ignored at runtime.
+        /// </summary>
+        internal static string MUD0005UnsupportedFormTypeReason {
+            get {
+                return ResourceManager.GetString("MUD0005UnsupportedFormTypeReason", resourceCulture);
+            }
+        }
     }
 }
