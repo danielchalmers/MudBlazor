@@ -28,26 +28,22 @@ public sealed class MudFormValidationAnalyzer : DiagnosticAnalyzer
     public const string MissingForReasonKind = "MissingFor";
     public const string ModelAsFieldReasonKind = "ModelAsField";
 
-    private const string Category = "Usage";
-
-    private static readonly LocalizableString _title = new LocalizableResourceString(nameof(Resources.MUD0005Title), Resources.ResourceManager, typeof(Resources));
-    private static readonly LocalizableString _messageFormat = new LocalizableResourceString(nameof(Resources.MUD0005MessageFormat), Resources.ResourceManager, typeof(Resources));
-    private static readonly LocalizableString _description = new LocalizableResourceString(nameof(Resources.MUD0005Description), Resources.ResourceManager, typeof(Resources));
-    private static readonly LocalizableString _helpLinkUrl = new LocalizableResourceString(nameof(Resources.HelpLinkUrl), Resources.ResourceManager, typeof(Resources));
-
     public static readonly DiagnosticDescriptor Descriptor = new(
         id: DiagnosticId,
-        title: _title,
-        messageFormat: _messageFormat,
-        category: Category,
+        title: Localize(nameof(Resources.MUD0005Title)),
+        messageFormat: Localize(nameof(Resources.MUD0005MessageFormat)),
+        category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: _description,
-        helpLinkUri: _helpLinkUrl.ToString());
+        description: Localize(nameof(Resources.MUD0005Description)),
+        helpLinkUri: Resources.HelpLinkUrl);
 
     private static readonly ImmutableArray<DiagnosticDescriptor> _supportedDiagnostics = ImmutableArray.Create(Descriptor);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => _supportedDiagnostics;
+
+    private static LocalizableResourceString Localize(string resource, params string[] args) =>
+        new(resource, Resources.ResourceManager, typeof(Resources), args);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -162,57 +158,7 @@ public sealed class MudFormValidationAnalyzer : DiagnosticAnalyzer
                 }
 
                 var method = call.TargetMethod;
-                if (method.ContainingType.IsEqualTo(_builder))
-                {
-                    if (method.Name == "OpenComponent")
-                    {
-                        field = Open(method.TypeArguments.FirstOrDefault() as INamedTypeSymbol, fields);
-                    }
-                    else if (method.Name == "CloseComponent")
-                    {
-                        if (field is not null)
-                            Check(context, field, fields);
-                        field = null;
-                    }
-                    else if (method.Name == "AddMultipleAttributes" && field is not null)
-                    {
-                        field.HasSplat = true;
-                    }
-                    else if (TryGetAttribute(call, out var name, out var value))
-                    {
-                        if (name.Equals("ChildContent", StringComparison.OrdinalIgnoreCase))
-                        {
-                            var children = GetChildFields(context, field, fields);
-                            if (children is not null && value is not IDelegateCreationOperation { Target: IAnonymousFunctionOperation })
-                                children.Uncertain = true;
-                            VisitNestedBlocks(context, value, children);
-                        }
-                        else
-                        {
-                            if (field is not null)
-                            {
-                                if (name.Equals("Validation", StringComparison.OrdinalIgnoreCase))
-                                    field.Validation = value;
-                                else if (name.Equals("For", StringComparison.OrdinalIgnoreCase))
-                                    field.For = value;
-                                else if (name.Equals("Model", StringComparison.OrdinalIgnoreCase))
-                                    field.Model = value.Type;
-                                else if (name.Equals("OverrideFieldValidation", StringComparison.OrdinalIgnoreCase))
-                                    field.OverridesFieldValidation = value.ConstantValue is { HasValue: true, Value: true };
-                            }
-
-                            VisitNestedBlocks(context, value, null);
-                        }
-                    }
-                    else
-                    {
-                        if (fields is not null && method.Name == "AddContent" && method.Parameters.Length > 1
-                            && method.Parameters[1].Type.TypeKind == TypeKind.Delegate)
-                            fields.Uncertain = true;
-                        VisitNestedBlocks(context, call, null);
-                    }
-                }
-                else
+                if (!method.ContainingType.IsEqualTo(_builder))
                 {
                     if (RazorRenderTreeHelper.IsTypeInferenceMethod(method, _builder))
                         CheckInferred(context, call, fields);
@@ -220,8 +166,63 @@ public sealed class MudFormValidationAnalyzer : DiagnosticAnalyzer
                         fields.Uncertain = true;
 
                     VisitNestedBlocks(context, call, null);
+                    continue;
+                }
+
+                switch (method.Name)
+                {
+                    case "OpenComponent":
+                        field = Open(method.TypeArguments.FirstOrDefault() as INamedTypeSymbol, fields);
+                        break;
+                    case "CloseComponent":
+                        if (field is not null)
+                            Check(context, field, fields);
+                        field = null;
+                        break;
+                    case "AddMultipleAttributes" when field is not null:
+                        field.HasSplat = true;
+                        break;
+                    default:
+                        VisitBuilderContent(context, call, field, fields);
+                        break;
                 }
             }
+        }
+
+        private void VisitBuilderContent(OperationAnalysisContext context, IInvocationOperation call, Field? field, FormFields? fields)
+        {
+            if (!TryGetAttribute(call, out var name, out var value))
+            {
+                var method = call.TargetMethod;
+                if (fields is not null && method.Name == "AddContent" && method.Parameters.Length > 1
+                    && method.Parameters[1].Type.TypeKind == TypeKind.Delegate)
+                    fields.Uncertain = true;
+                VisitNestedBlocks(context, call, null);
+                return;
+            }
+
+            if (name.Equals("ChildContent", StringComparison.OrdinalIgnoreCase))
+            {
+                var children = GetChildFields(context, field, fields);
+                if (children is not null && value is not IDelegateCreationOperation { Target: IAnonymousFunctionOperation })
+                    children.Uncertain = true;
+                VisitNestedBlocks(context, value, children);
+                return;
+            }
+
+            if (field is not null)
+            {
+                if (name.Equals("Validation", StringComparison.OrdinalIgnoreCase))
+                    field.Validation = value;
+                else if (name.Equals("For", StringComparison.OrdinalIgnoreCase))
+                    field.For = value;
+                else if (name.Equals("Model", StringComparison.OrdinalIgnoreCase))
+                    field.Model = value.Type;
+                else if (name.Equals("OverrideFieldValidation", StringComparison.OrdinalIgnoreCase))
+                    field.OverridesFieldValidation = value.ConstantValue is { HasValue: true, Value: true };
+            }
+
+            VisitNestedBlocks(context, value, null);
         }
 
         private void VisitNestedBlocks(OperationAnalysisContext context, IOperation operation, FormFields? fields)
@@ -274,34 +275,10 @@ public sealed class MudFormValidationAnalyzer : DiagnosticAnalyzer
 
         private void CheckInferred(OperationAnalysisContext context, IInvocationOperation call, FormFields? fields)
         {
-            // The helper names the attributes. Its arguments at the call site carry the
-            // concrete delegate types and source locations.
             var method = call.TargetMethod;
             if (!_inference.TryGetValue(method, out var info))
             {
-                var component = RazorRenderTreeHelper.GetInferredComponent(context, method, _builder, out var block);
-                info = (component, -1, -1, false);
-                if (block is not null)
-                {
-                    foreach (var statement in block.Operations)
-                    {
-                        if (statement is not IExpressionStatementOperation { Operation: IInvocationOperation add }
-                            || !add.TargetMethod.ContainingType.IsEqualTo(_builder))
-                            continue;
-
-                        if (add.TargetMethod.Name == "AddMultipleAttributes")
-                            info.Splat = true;
-
-                        if (TryGetAttribute(add, out var name, out var value) && value is IParameterReferenceOperation parameter)
-                        {
-                            if (name.Equals("Validation", StringComparison.OrdinalIgnoreCase))
-                                info.Validation = parameter.Parameter.Ordinal;
-                            else if (name.Equals("For", StringComparison.OrdinalIgnoreCase))
-                                info.For = parameter.Parameter.Ordinal;
-                        }
-                    }
-                }
-
+                info = ReadInferenceMethod(context, method);
                 _inference.TryAdd(method, info);
             }
 
@@ -319,6 +296,36 @@ public sealed class MudFormValidationAnalyzer : DiagnosticAnalyzer
             }
 
             Check(context, field, fields);
+        }
+
+        // The helper names the attributes. Read their values at the call site to preserve types and locations.
+        private (INamedTypeSymbol? Component, int Validation, int For, bool Splat) ReadInferenceMethod(
+            OperationAnalysisContext context, IMethodSymbol method)
+        {
+            var component = RazorRenderTreeHelper.GetInferredComponent(context, method, _builder, out var block);
+            var info = (Component: component, Validation: -1, For: -1, Splat: false);
+            if (block is null)
+                return info;
+
+            foreach (var statement in block.Operations)
+            {
+                if (statement is not IExpressionStatementOperation { Operation: IInvocationOperation add }
+                    || !add.TargetMethod.ContainingType.IsEqualTo(_builder))
+                    continue;
+
+                if (add.TargetMethod.Name == "AddMultipleAttributes")
+                    info.Splat = true;
+
+                if (!TryGetAttribute(add, out var name, out var value) || value is not IParameterReferenceOperation parameter)
+                    continue;
+
+                if (name.Equals("Validation", StringComparison.OrdinalIgnoreCase))
+                    info.Validation = parameter.Parameter.Ordinal;
+                else if (name.Equals("For", StringComparison.OrdinalIgnoreCase))
+                    info.For = parameter.Parameter.Ordinal;
+            }
+
+            return info;
         }
 
         private Field? Open(INamedTypeSymbol? component, FormFields? fields)
@@ -408,6 +415,7 @@ public sealed class MudFormValidationAnalyzer : DiagnosticAnalyzer
             if (input is not null && (input is IDynamicTypeSymbol || RazorRenderTreeHelper.IsUnresolved(input)))
                 return;
 
+            var allowsVariance = false;
             if (validator is INamedTypeSymbol { TypeArguments.Length: 2 } func && func.OriginalDefinition.IsEqualTo(_func))
             {
                 // A form may deliberately validate just one field type in a mixed form.
@@ -419,14 +427,10 @@ public sealed class MudFormValidationAnalyzer : DiagnosticAnalyzer
                     return;
                 }
 
-                // A reference can contain a more general input or a more specific result at runtime.
-                if (((argument.IsReferenceType && func.TypeArguments[0].IsReferenceType)
-                     || (argument.IsEqualTo(func.TypeArguments[0]) && func.TypeArguments[1] is { IsReferenceType: true, IsSealed: false }))
-                    && !IsKnownDelegateCreation(field.Validation, context.CancellationToken))
-                    return;
+                allowsVariance = AllowsVariance(func, argument);
             }
 
-            if (_pathValidators.Any(target => Matches(target, validator))
+            if ((allowsVariance || _pathValidators.Any(target => Matches(target, validator)))
                 && !IsKnownDelegateCreation(field.Validation, context.CancellationToken))
                 return;
 
@@ -446,9 +450,18 @@ public sealed class MudFormValidationAnalyzer : DiagnosticAnalyzer
                 if (expected is not null)
                     properties.Add(ExpectedValueTypePropertyKey, expected.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
 
-                var reason = new LocalizableResourceString(resource, Resources.ResourceManager, typeof(Resources), args);
+                var reason = Localize(resource, args);
                 context.ReportDiagnostic(Diagnostic.Create(Descriptor, location, properties.ToImmutable(), name, reason));
             }
+        }
+
+        private static bool AllowsVariance(INamedTypeSymbol validator, ITypeSymbol argument)
+        {
+            // A reference can contain a more general input or a more specific result at runtime.
+            var parameter = validator.TypeArguments[0];
+            var result = validator.TypeArguments[1];
+            return (argument.IsReferenceType && parameter.IsReferenceType)
+                || (argument.IsEqualTo(parameter) && result is { IsReferenceType: true, IsSealed: false });
         }
 
         private bool Accepts(ITypeSymbol validator, ITypeSymbol argument) =>
